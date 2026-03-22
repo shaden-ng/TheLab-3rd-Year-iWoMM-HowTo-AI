@@ -22,7 +22,7 @@ videos=(
 "https://www.youtube.com/watch?v=jbPdDA3QvZg|Hoe begin je met naaien|Introductie tot naaien."
 "https://www.youtube.com/watch?v=weTYldXdudg|Shirt naaien voor beginners|Maak een basic shirt."
 "https://www.youtube.com/watch?v=HLV3hJRCBLI|Hoe vervang je een lichtschakelaar|Lichtschakelaar vervangen."
-"https://www.youtube.com/watch?v=6_1O5eoT7IU|Schakelaar aansluiten|Hoe sluit je een schakelaar aan."
+"https://www.youtube.com/watch?v=g5sc18BryA4|Schakelaar aansluiten|Hoe sluit je een schakelaar aan."
 "https://www.youtube.com/watch?v=7v6JtnyixlI|IKEA Pax Kast montage instructie|Pax kast montage."
 "https://www.youtube.com/watch?v=NtUInM6Dbys|Doe het zelf kast|Zelf een kast bouwen."
 "https://www.youtube.com/watch?v=QQ6DK9dQA74|Zelf een band vervangen|Zelf een autoband vervangen."
@@ -33,16 +33,36 @@ videos=(
 "https://www.youtube.com/watch?v=Q51zRdMT5R4|Monteren Sprint kledingkast|Kast installeren."
 )
 
+#!/bin/bash
+
 for video in "${videos[@]}"; do
   IFS="|" read -r url title description <<< "$video"
 
-  curl -X POST http://localhost:8000/index-video \
-  -H "Content-Type: application/json" \
-  -d "{
-    \"url\":\"$url\",
-    \"title\":\"$title\",
-    \"description\":\"$description\"
-  }"
+  retries=0
+  max_retries=3
+  delay=10
+
+  while [ $retries -lt $max_retries ]; do
+    response=$(curl -s -X POST http://localhost:8000/index-video \
+      -H "Content-Type: application/json" \
+      -d "{
+        \"url\":\"$url\",
+        \"title\":\"$title\",
+        \"description\":\"$description\"
+      }")
+
+    echo "$response"
+
+    if echo "$response" | grep -q '"status":"indexed"'; then
+      break
+    fi
+
+    echo "Retry $((retries+1)) in $delay seconds..."
+    sleep $delay
+
+    delay=$((delay * 2))  # exponential backoff
+    retries=$((retries + 1))
+  done
 
   echo ""
   sleep 2
