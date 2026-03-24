@@ -7,5 +7,6 @@ def  extract_video_id(url):
 def get_transcript(url):
     video_id = extract_video_id(url)
     api = YouTubeTranscriptApi()
-    transcript = api.fetch(video_id, languages=["nl", "en"])
+    # transcript = api.fetch(video_id, languages=["nl-NL", "en"])
+    transcript = api.fetch(video_id, languages=["nl", "en", "nl-NL"])
     return transcript, video_id
