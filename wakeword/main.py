@@ -8,16 +8,16 @@ from fastapi import FastAPI
 
 app = FastAPI()
 
-# 🔧 Model
+# model
 model = joblib.load("model/simple_model_better.pkl")
 
-# 🔧 Config
+# config
 COOLDOWN = 2.0
 THRESHOLD = 0.8
 PROCESS_INTERVAL = 0.1
 SMOOTHING_WINDOW = 8
 
-# 🔧 State
+# state
 last_processed = 0
 last_trigger_time = 0
 wakeword_detected = False
@@ -28,10 +28,6 @@ stream: sd.InputStream | None = None
 audio_buffer = np.array([], dtype=np.float32)
 recent_confidences = []
 
-
-# =========================
-# 🔊 Feature extraction
-# =========================
 def extract_features(audio):
     mfcc = librosa.feature.mfcc(y=audio, sr=16000, n_mfcc=13)
     delta = librosa.feature.delta(mfcc)
@@ -43,29 +39,25 @@ def extract_features(audio):
         np.mean(delta2, axis=1), np.std(delta2, axis=1),
     ])
 
-
-# =========================
-# 🎤 Audio callback
-# =========================
 def callback(indata, frames, time_info, status):
     global audio_buffer, listening, last_processed
     global wakeword_detected, last_trigger_time, recent_confidences
 
-    # 🔹 Normalize audio
+    # normalize audio
     audio = indata[:, 0]
     audio = audio / (np.max(np.abs(audio)) + 1e-6)
 
-    # 🔹 Always update buffer
+    # always update buffer
     audio_buffer = np.concatenate((audio_buffer, audio))
 
     if len(audio_buffer) > 24000:
         audio_buffer = audio_buffer[-24000:]
 
-    # 🔹 If paused, just keep buffering
+    # if paused, keep buffering
     if not listening:
         return
 
-    # 🔹 Throttle processing
+    # throttle processing
     now = time.time()
     if now - last_processed < PROCESS_INTERVAL:
         return
@@ -74,19 +66,19 @@ def callback(indata, frames, time_info, status):
     if len(audio_buffer) < 16000:
         return
 
-    # 🔹 Energy filter
+    # energy filter
     energy = np.mean(np.abs(audio))
     if energy < 0.01:
         return
 
-    # 🔹 Extract features
+    # extract features
     features = extract_features(audio_buffer)
     features = features.reshape(1, -1)
 
     prediction = model.predict(features)[0]
     confidence = model.predict_proba(features)[0][1]
 
-    # 🔹 Smoothing
+    # smoothing
     recent_confidences.append(confidence)
     if len(recent_confidences) > SMOOTHING_WINDOW:
         recent_confidences.pop(0)
@@ -97,10 +89,10 @@ def callback(indata, frames, time_info, status):
 
     current_time = time.time()
 
-    # 🔥 Detection logic (robust)
+    # detection logic
     if avg_conf > THRESHOLD and prediction == 1:
         if current_time - last_trigger_time > COOLDOWN:
-            print("🔥 WAKE WORD DETECTED: Hey HowTo", flush=True)
+            print("WAKE WORD DETECTED: Hey HowTo", flush=True)
 
             wakeword_detected = True
             audio_buffer = audio_buffer[-8000:]  # keep context
@@ -132,9 +124,7 @@ def start_stream():
     stream.start()
 
 
-# =========================
-# 🌐 API
-# =========================
+#api
 @app.get("/wakeword")
 def get_wakeword():
     global wakeword_detected
@@ -156,13 +146,11 @@ def resume_listening():
     global listening, audio_buffer
     audio_buffer = np.array([], dtype=np.float32)
     listening = True
-    print("✅ Resumed listening manually", flush=True)
+    print("Resumed listening manually", flush=True)
     return {"status": "back to listening"}
 
 
-# =========================
-# 🚀 Startup
-# =========================
+#start
 @app.on_event("startup")
 def start_listener():
     global listener_running
@@ -172,7 +160,7 @@ def start_listener():
 
         def run():
             start_stream()
-            print("🎤 Listening for 'Hey HowTo'...", flush=True)
+            print("listening for 'Hey HowTo'...", flush=True)
             while True:
                 time.sleep(0.1)
 
