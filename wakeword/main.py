@@ -13,9 +13,9 @@ model = joblib.load("model/simple_model_better.pkl")
 
 # 🔧 Config
 COOLDOWN = 2.0
-THRESHOLD = 0.75
+THRESHOLD = 0.8
 PROCESS_INTERVAL = 0.1
-SMOOTHING_WINDOW = 5
+SMOOTHING_WINDOW = 8
 
 # 🔧 State
 last_processed = 0
@@ -91,15 +91,14 @@ def callback(indata, frames, time_info, status):
     if len(recent_confidences) > SMOOTHING_WINDOW:
         recent_confidences.pop(0)
 
-    avg_conf = 0.7 * max(recent_confidences) + 0.3 * (sum(recent_confidences) / len(recent_confidences))
+    avg_conf = sum(recent_confidences) / len(recent_confidences)
 
     print(f"Conf: {confidence:.2f} | Avg: {avg_conf:.2f} | Energy: {energy:.3f}", flush=True)
 
     current_time = time.time()
 
     # 🔥 Detection logic (robust)
-    strong_hit = confidence > 0.85
-    if (avg_conf > THRESHOLD or strong_hit) and prediction == 1:
+    if avg_conf > THRESHOLD and prediction == 1:
         if current_time - last_trigger_time > COOLDOWN:
             print("🔥 WAKE WORD DETECTED: Hey HowTo", flush=True)
 
